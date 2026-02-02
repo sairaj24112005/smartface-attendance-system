@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+
+{% block title %}Register - FaceAttend{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                <!-- Page Header -->
+                <div class="page-header text-center mb-5">
+                    <div class="page-icon">
+                        <i class="bi bi-person-plus"></i>
+                    </div>
+                    <h1 class="page-title">Create Your Account</h1>
+                    <p class="page-subtitle">Register with your details and capture your face to get started</p>
+                </div>
+
+                <!-- Alert Container -->
+                <div id="alertContainer"></div>
+
+                <!-- Registration Form -->
+                <div class="form-card">
+                    <form id="registrationForm">
+                        <div class="row g-4">
+                            <!-- Personal Information -->
+                            <div class="col-12">
+                                <h5 class="form-section-title">
+                                    <i class="bi bi-person-circle"></i>
+                                    Personal Information
+                                </h5>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">Full Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-person"></i>
+                                    </span>
+                                    <input type="text" class="form-control" id="name" name="name" required 
+                                           placeholder="Enter your full name">
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="rollNumber" class="form-label">Employee ID</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-123"></i>
+                                    </span>
+                                    <input type="text" class="form-control" id="rollNumber" name="rollNumber" required 
+                                           placeholder="e.g., EMP001">
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="email" class="form-label">Email Address</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-envelope"></i>
+                                    </span>
+                                    <input type="email" class="form-control" id="email" name="email" required 
+                                           placeholder="your.email@example.com">
+                                </div>
+                            </div>
+
+                            <!-- Face Capture -->
+                            <div class="col-12 mt-5">
+                                <h5 class="form-section-title">
+                                    <i class="bi bi-camera"></i>
+                                    Face Capture
+                                </h5>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="webcam-container" style="position: relative;">
+                                    <video id="video" autoplay playsinline style="display: none;"></video>
+                                    <canvas id="canvas" style="display: none;"></canvas>
+                                    
+                                    <div class="webcam-preview" id="capturedPreview" style="display: none;">
+                                        <img id="previewImage" alt="Captured face">
+                                        <div class="preview-badge">
+                                            <i class="bi bi-check-circle-fill"></i>
+                                            Face Captured
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Frame Guide (shows during video) -->
+                                    
+                                </div>
+
+                                <div class="text-center mt-3">
+                                    <button type="button" class="btn btn-outline-primary" id="startCamera">
+                                        <i class="bi bi-camera-video"></i>
+                                        Start Camera
+                                    </button>
+                                    <button type="button" class="btn btn-primary" id="captureBtn" style="display: none;">
+                                        <i class="bi bi-camera"></i>
+                                        Capture Face
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary" id="retakeBtn" style="display: none;">
+                                        <i class="bi bi-arrow-clockwise"></i>
+                                        Retake
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Submit -->
+                            <div class="col-12 mt-4">
+                                <button type="submit" class="btn btn-primary btn-lg w-100" id="submitBtn" disabled>
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Complete Registration
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Info Card -->
+                <div class="info-card mt-4">
+                    <div class="info-icon">
+                        <i class="bi bi-info-circle"></i>
+                    </div>
+                    <div class="info-content">
+                        <h6>Registration Tips</h6>
+                        <ul>
+                            <li>Ensure good lighting for better face recognition</li>
+                            <li>Look directly at the camera when capturing</li>
+                            <li>Remove glasses or face masks for accurate detection</li>
+                            <li>Your face data is securely encrypted and stored</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let capturedImageData = null;
+    let stream = null;
+
+    // Start Camera
+    document.getElementById('startCamera').addEventListener('click', async function() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    facingMode: 'user'
+                } 
+            });
+            
+            video.srcObject = stream;
+            video.style.display = 'block';
+            
+            document.getElementById('startCamera').style.display = 'none';
+            document.getElementById('captureBtn').style.display = 'inline-block';
+        } catch (error) {
+            showAlert('Error accessing camera: ' + error.message, 'danger');
+        }
+    });
+
+    // Capture Face
+    document.getElementById('captureBtn').addEventListener('click', function() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        
+        capturedImageData = canvas.toDataURL('image/jpeg');
+        
+        // Show preview
+        document.getElementById('previewImage').src = capturedImageData;
+        document.getElementById('capturedPreview').style.display = 'block';
+        
+        // Hide video and frame
+        video.style.display = 'none';
+        
+        
+        // Update buttons
+        document.getElementById('captureBtn').style.display = 'none';
+        document.getElementById('retakeBtn').style.display = 'inline-block';
+        document.getElementById('submitBtn').disabled = false;
+        
+        // Stop camera
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+
+    // Retake
+    document.getElementById('retakeBtn').addEventListener('click', function() {
+        document.getElementById('capturedPreview').style.display = 'none';
+        document.getElementById('retakeBtn').style.display = 'none';
+        document.getElementById('startCamera').style.display = 'inline-block';
+        document.getElementById('submitBtn').disabled = true;
+        capturedImageData = null;
+    });
+
+    // Submit Form
+    document.getElementById('registrationForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (!capturedImageData) {
+            showAlert('Please capture your face before submitting', 'warning');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+        try {
+            const formData = {
+                name: document.getElementById('name').value,
+                email: document.getElementById('email').value,
+                roll_number: document.getElementById('rollNumber').value,
+                image: capturedImageData
+            };
+
+            const response = await fetch('/api/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showAlert(data.message, 'success');
+                
+                // Reset form after 2 seconds
+                setTimeout(() => {
+                    document.getElementById('registrationForm').reset();
+                    document.getElementById('capturedPreview').style.display = 'none';
+                    document.getElementById('retakeBtn').style.display = 'none';
+                    document.getElementById('startCamera').style.display = 'inline-block';
+                    capturedImageData = null;
+                }, 2000);
+            } else {
+                showAlert(data.message, 'danger');
+            }
+        } catch (error) {
+            showAlert('Error: ' + error.message, 'danger');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    });
+
+    function showAlert(message, type) {
+        const alertContainer = document.getElementById('alertContainer');
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show custom-alert`;
+        alertDiv.innerHTML = `
+            <i class="bi bi-${type === 'success' ? 'check-circle-fill' : type === 'danger' ? 'x-circle-fill' : 'exclamation-triangle-fill'}"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        alertContainer.innerHTML = '';
+        alertContainer.appendChild(alertDiv);
+        
+        // Scroll to alert
+        alertContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        
+        // Auto dismiss after 5 seconds
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', function() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+</script>
+{% endblock %}

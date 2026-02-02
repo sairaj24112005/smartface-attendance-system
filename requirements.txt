@@ -1,0 +1,12 @@
+# Core Dependencies
+Flask==3.0.0
+Werkzeug==3.0.1
+
+# Image Processing
+Pillow==10.1.0
+
+# Numpy - Use pre-built wheel
+numpy
+
+# Face Recognition (will be installed separately)
+# See INSTALL_WINDOWS.md for installation instructions

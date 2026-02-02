@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}Mark Attendance - FaceAttend{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8 col-xl-7">
+                <!-- Page Header -->
+                <div class="page-header text-center mb-5">
+                    <div class="page-icon">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                    <h1 class="page-title">Mark Your Attendance</h1>
+                    <p class="page-subtitle">Quick and contactless attendance marking with facial recognition</p>
+                </div>
+
+                <!-- Alert Container -->
+                <div id="alertContainer"></div>
+
+                <!-- Attendance Type Selection -->
+                <div class="form-card mb-4">
+                    <h5 class="form-section-title mb-4">
+                        <i class="bi bi-toggles"></i>
+                        Select Attendance Type
+                    </h5>
+                    
+                    <div class="attendance-type-selector">
+                        <div class="attendance-type-option active" data-type="entry">
+                            <div class="type-icon">
+                                <i class="bi bi-box-arrow-in-right"></i>
+                            </div>
+                            <h6>Entry</h6>
+                            <p>Mark your arrival</p>
+                            <div class="type-check">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </div>
+                        </div>
+
+                        <div class="attendance-type-option" data-type="exit">
+                            <div class="type-icon">
+                                <i class="bi bi-box-arrow-left"></i>
+                            </div>
+                            <h6>Exit</h6>
+                            <p>Mark your departure</p>
+                            <div class="type-check">
+                                <i class="bi bi-check-circle-fill"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Face Capture Card -->
+                <div class="form-card">
+                    <h5 class="form-section-title mb-4">
+                        <i class="bi bi-camera"></i>
+                        Face Recognition
+                    </h5>
+
+                    <div class="webcam-container" style="position: relative;">
+                        <video id="video" autoplay playsinline style="display: none;"></video>
+                        <canvas id="canvas" style="display: none;"></canvas>
+                        
+                        <div class="webcam-preview" id="capturedPreview" style="display: none;">
+                            <img id="previewImage" alt="Captured face">
+                            <div class="preview-badge">
+                                <i class="bi bi-check-circle-fill"></i>
+                                Face Captured
+                            </div>
+                        </div>
+                        
+                        <!-- Frame Guide (shows during video) -->
+                        
+                    </div>
+
+                    <div class="text-center mt-4">
+                        <button type="button" class="btn btn-outline-primary btn-lg" id="startCamera">
+                            <i class="bi bi-camera-video"></i>
+                            Start Camera
+                        </button>
+                        <button type="button" class="btn btn-primary btn-lg" id="captureBtn" style="display: none;">
+                            <i class="bi bi-camera"></i>
+                            Capture Face
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-lg" id="retakeBtn" style="display: none;">
+                            <i class="bi bi-arrow-clockwise"></i>
+                            Retake
+                        </button>
+                    </div>
+
+                    <div class="mt-4">
+                        <button type="button" class="btn btn-success btn-lg w-100" id="submitBtn" disabled>
+                            <i class="bi bi-check-circle-fill"></i>
+                            Submit Attendance
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Info Card -->
+                <div class="info-card mt-4">
+                    <div class="info-icon">
+                        <i class="bi bi-lightbulb"></i>
+                    </div>
+                    <div class="info-content">
+                        <h6>Quick Tips</h6>
+                        <ul>
+                            <li>Make sure you're in a well-lit area</li>
+                            <li>Look directly at the camera</li>
+                            <li>You can only mark entry/exit once per day</li>
+                            <li>Recognition takes less than 2 seconds</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let capturedImageData = null;
+    let stream = null;
+    let selectedType = 'entry';
+
+    // Attendance Type Selection
+    document.querySelectorAll('.attendance-type-option').forEach(option => {
+        option.addEventListener('click', function() {
+            document.querySelectorAll('.attendance-type-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            this.classList.add('active');
+            selectedType = this.dataset.type;
+        });
+    });
+
+    // Start Camera
+    document.getElementById('startCamera').addEventListener('click', async function() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    facingMode: 'user'
+                } 
+            });
+            
+            video.srcObject = stream;
+            video.style.display = 'block';
+            
+            document.getElementById('startCamera').style.display = 'none';
+            document.getElementById('captureBtn').style.display = 'inline-block';
+        } catch (error) {
+            showAlert('Error accessing camera: ' + error.message, 'danger');
+        }
+    });
+
+    // Capture Face
+    document.getElementById('captureBtn').addEventListener('click', function() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        
+        capturedImageData = canvas.toDataURL('image/jpeg');
+        
+        // Show preview
+        document.getElementById('previewImage').src = capturedImageData;
+        document.getElementById('capturedPreview').style.display = 'block';
+        
+        // Hide video and frame
+        video.style.display = 'none';
+        
+        
+        // Update buttons
+        document.getElementById('captureBtn').style.display = 'none';
+        document.getElementById('retakeBtn').style.display = 'inline-block';
+        document.getElementById('submitBtn').disabled = false;
+        
+        // Stop camera
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+
+    // Retake
+    document.getElementById('retakeBtn').addEventListener('click', function() {
+        document.getElementById('capturedPreview').style.display = 'none';
+        document.getElementById('retakeBtn').style.display = 'none';
+        document.getElementById('startCamera').style.display = 'inline-block';
+        document.getElementById('submitBtn').disabled = true;
+        capturedImageData = null;
+    });
+
+    // Submit Attendance
+    document.getElementById('submitBtn').addEventListener('click', async function() {
+        if (!capturedImageData) {
+            showAlert('Please capture your face before submitting', 'warning');
+            return;
+        }
+
+        const submitBtn = document.getElementById('submitBtn');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+        try {
+            const response = await fetch('/api/mark-attendance', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    image: capturedImageData,
+                    type: selectedType
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                showAlert(`
+                    <strong>Success!</strong><br>
+                    Welcome, ${data.name} (${data.roll_number})<br>
+                    ${data.type.charAt(0).toUpperCase() + data.type.slice(1)} marked successfully!
+                `, 'success');
+                
+                // Reset after 2 seconds
+                setTimeout(() => {
+                    document.getElementById('capturedPreview').style.display = 'none';
+                    document.getElementById('retakeBtn').style.display = 'none';
+                    document.getElementById('startCamera').style.display = 'inline-block';
+                    document.getElementById('submitBtn').disabled = true;
+                    capturedImageData = null;
+                }, 2000);
+            } else {
+                showAlert(data.message, 'danger');
+            }
+        } catch (error) {
+            showAlert('Error: ' + error.message, 'danger');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    });
+
+    function showAlert(message, type) {
+        const alertContainer = document.getElementById('alertContainer');
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show custom-alert`;
+        alertDiv.innerHTML = `
+            <i class="bi bi-${type === 'success' ? 'check-circle-fill' : type === 'danger' ? 'x-circle-fill' : 'exclamation-triangle-fill'}"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        alertContainer.innerHTML = '';
+        alertContainer.appendChild(alertDiv);
+        
+        // Scroll to alert
+        alertContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        
+        // Auto dismiss after 5 seconds
+        setTimeout(() => {
+            alertDiv.remove();
+        }, 5000);
+    }
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', function() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+</script>
+{% endblock %}

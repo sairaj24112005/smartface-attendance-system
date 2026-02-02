@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Home - FaceAttend{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="hero-bg"></div>
+    <div class="container">
+        <div class="row align-items-center min-vh-100 py-5">
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <div class="hero-content">
+                    <h1 class="hero-title">
+                        Attendance Made
+                        <span class="gradient-text">Effortless</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        Revolutionize attendance tracking with facial recognition technology. 
+                        Fast, secure, and contactless — the future of attendance is here.
+                    </p>
+                    
+                    <div class="hero-actions">
+                        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
+                            <i class="bi bi-person-plus-fill"></i>
+                            Get Started
+                        </a>
+                        <a href="{{ url_for('attendance') }}" class="btn btn-outline-light btn-lg">
+                            <i class="bi bi-camera-fill"></i>
+                            Mark Attendance
+                        </a>
+                    </div>
+
+                    <div class="hero-stats">
+                        <div class="stat-item">
+                            <div class="stat-number" id="totalUsers">0</div>
+                            <div class="stat-label">Registered Users</div>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="todayAttendance">0</div>
+                            <div class="stat-label">Today's Check-ins</div>
+                        </div>
+                        <div class="stat-divider"></div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="totalRecords">0</div>
+                            <div class="stat-label">Total Records</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="hero-visual">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <h3>Secure & Private</h3>
+                        <p>Advanced encryption ensures your facial data is protected</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+                        <h3>Lightning Fast</h3>
+                        <p>Mark attendance in under 2 seconds with AI recognition</p>
+                    </div>
+                    
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </div>
+                        <h3>Real-time Tracking</h3>
+                        <p>Instant updates and comprehensive attendance analytics</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h2 class="section-title">How It Works</h2>
+            <p class="section-subtitle">Simple, smart, and seamless attendance management</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="process-card">
+                    <div class="process-number">01</div>
+                    <div class="process-icon">
+                        <i class="bi bi-person-plus"></i>
+                    </div>
+                    <h4>Register</h4>
+                    <p>Sign up with your details and capture your face for recognition</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="process-card">
+                    <div class="process-number">02</div>
+                    <div class="process-icon">
+                        <i class="bi bi-camera"></i>
+                    </div>
+                    <h4>Capture</h4>
+                    <p>Use your webcam to capture your face for attendance verification</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="process-card">
+                    <div class="process-number">03</div>
+                    <div class="process-icon">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                    <h4>Verify</h4>
+                    <p>AI instantly matches your face and marks your attendance</p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="process-card">
+                    <div class="process-number">04</div>
+                    <div class="process-icon">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                    <h4>Track</h4>
+                    <p>View your attendance history and export reports anytime</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta-section">
+    <div class="container">
+        <div class="cta-card">
+            <div class="row align-items-center">
+                <div class="col-lg-8 mb-4 mb-lg-0 text-center text-lg-start">
+                    <h2 class="cta-title">Ready to Get Started?</h2>
+                    <p class="cta-text">Join hundreds of users already using FaceAttend for seamless attendance tracking</p>
+                </div>
+                <div class="col-lg-4 text-center text-lg-end">
+                    <a href="{{ url_for('register') }}" class="btn btn-light btn-lg">
+                        <i class="bi bi-arrow-right-circle-fill"></i>
+                        Register Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // Load statistics
+    async function loadStats() {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            
+            if (data.success) {
+                animateNumber('totalUsers', data.stats.total_users);
+                animateNumber('todayAttendance', data.stats.today_attendance);
+                animateNumber('totalRecords', data.stats.total_records);
+            }
+        } catch (error) {
+            console.error('Error loading stats:', error);
+        }
+    }
+
+    function animateNumber(elementId, target) {
+        const element = document.getElementById(elementId);
+        const duration = 1000;
+        const steps = 30;
+        const increment = target / steps;
+        let current = 0;
+        
+        const timer = setInterval(() => {
+            current += increment;
+            if (current >= target) {
+                element.textContent = target;
+                clearInterval(timer);
+            } else {
+                element.textContent = Math.floor(current);
+            }
+        }, duration / steps);
+    }
+
+    // Load stats on page load
+    document.addEventListener('DOMContentLoaded', loadStats);
+</script>
+{% endblock %}

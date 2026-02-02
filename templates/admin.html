@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - FaceAttend{% endblock %}
+
+{% block content %}
+<section class="page-section">
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header text-center mb-5">
+            <div class="page-icon">
+                <i class="bi bi-gear"></i>
+            </div>
+            <h1 class="page-title">Admin Dashboard</h1>
+            <p class="page-subtitle">View and manage all attendance records</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-card-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-value" id="totalUsers">0</div>
+                        <div class="stat-card-label">Total Users</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-card-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        <i class="bi bi-calendar-event"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-value" id="todayAttendance">0</div>
+                        <div class="stat-card-label">Today's Attendance</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-card-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                        <i class="bi bi-journal-text"></i>
+                    </div>
+                    <div class="stat-card-content">
+                        <div class="stat-card-value" id="totalRecords">0</div>
+                        <div class="stat-card-label">Total Records</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Records Table -->
+        <div class="form-card">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+                <h5 class="form-section-title mb-0">
+                    <i class="bi bi-table"></i>
+                    Attendance Records
+                </h5>
+                <button class="btn btn-success" id="exportBtn">
+                    <i class="bi bi-download"></i>
+                    Export to CSV
+                </button>
+            </div>
+
+            <!-- Filters -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" class="form-control" id="searchInput" 
+                               placeholder="Search by name or employee ID...">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-calendar"></i>
+                        </span>
+                        <input type="date" class="form-control" id="dateFilter">
+                    </div>
+                </div>
+                
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-5" style="display: none;">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 text-muted">Loading records...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="text-center py-5" style="display: none;">
+                <i class="bi bi-inbox" style="font-size: 4rem; color: #ccc;"></i>
+                <h5 class="mt-3 text-muted">No Records Found</h5>
+                <p class="text-muted">Try adjusting your filters or add some attendance records</p>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive" id="tableContainer">
+                <table class="table attendance-table">
+                    <thead>
+                        <tr>
+                            <th width="5%">#</th>
+                            <th width="25%">Name</th>
+                            <th width="15%">Employee ID</th>
+                            <th width="15%">Type</th>
+                            <th width="15%">Date</th>
+                            <th width="25%">Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody">
+                        <!-- Records will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    let allRecords = [];
+
+    // Load statistics
+    async function loadStats() {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            
+            if (data.success) {
+                document.getElementById('totalUsers').textContent = data.stats.total_users;
+                document.getElementById('todayAttendance').textContent = data.stats.today_attendance;
+                document.getElementById('totalRecords').textContent = data.stats.total_records;
+            }
+        } catch (error) {
+            console.error('Error loading stats:', error);
+        }
+    }
+
+    // Load attendance records
+    async function loadRecords(search = '', date = '') {
+        document.getElementById('loadingState').style.display = 'block';
+        document.getElementById('tableContainer').style.display = 'none';
+        document.getElementById('emptyState').style.display = 'none';
+
+        try {
+            const params = new URLSearchParams();
+            if (search) params.append('search', search);
+            if (date) params.append('date', date);
+
+            const response = await fetch(`/api/attendance-records?${params.toString()}`);
+            const data = await response.json();
+
+            if (data.success) {
+                allRecords = data.records;
+                displayRecords(data.records);
+            }
+        } catch (error) {
+            console.error('Error loading records:', error);
+        } finally {
+            document.getElementById('loadingState').style.display = 'none';
+        }
+    }
+
+    // Display records in table
+    function displayRecords(records) {
+        const tbody = document.getElementById('recordsTableBody');
+        
+        if (records.length === 0) {
+            document.getElementById('tableContainer').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'block';
+            return;
+        }
+
+        document.getElementById('tableContainer').style.display = 'block';
+        document.getElementById('emptyState').style.display = 'none';
+
+        tbody.innerHTML = records.map((record, index) => {
+            const date = new Date(record.timestamp);
+            const formattedDate = record.date;
+            const formattedTime = date.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+
+            const typeClass = record.type === 'entry' ? 'success' : 'danger';
+            const typeIcon = record.type === 'entry' ? 'box-arrow-in-right' : 'box-arrow-left';
+
+            return `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="user-avatar me-2">
+                                <i class="bi bi-person"></i>
+                            </div>
+                            <strong>${record.name}</strong>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-light text-dark">${record.roll_number}</span></td>
+                    <td>
+                        <span class="badge bg-${typeClass}">
+                            <i class="bi bi-${typeIcon}"></i>
+                            ${record.type.charAt(0).toUpperCase() + record.type.slice(1)}
+                        </span>
+                    </td>
+                    <td>${formattedDate}</td>
+                    <td>
+                        <i class="bi bi-clock text-muted"></i>
+                        ${formattedTime}
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    // Search functionality
+    let searchTimeout;
+    document.getElementById('searchInput').addEventListener('input', function(e) {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            const search = e.target.value;
+            const date = document.getElementById('dateFilter').value;
+            loadRecords(search, date);
+        }, 500);
+    });
+
+    // Date filter
+    document.getElementById('dateFilter').addEventListener('change', function(e) {
+        const search = document.getElementById('searchInput').value;
+        const date = e.target.value;
+        loadRecords(search, date);
+    });
+
+   
+
+    // Export to CSV
+    document.getElementById('exportBtn').addEventListener('click', async function() {
+        const btn = this;
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Exporting...';
+
+        try {
+            window.location.href = '/api/export-csv';
+            
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }, 1000);
+        } catch (error) {
+            alert('Error exporting CSV: ' + error.message);
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    });
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStats();
+        loadRecords();
+    });
+</script>
+{% endblock %}
